@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <title>MJH — محرر الصور واللوكو</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #1d4ed8;
+      --primary-dark: #1e40af;
+      --danger: #dc2626;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px;
+      padding-bottom: 32px;
+    }
+    .app-bar {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 16px;
+      border-radius: 14px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 8px rgba(29, 78, 216, 0.25);
+    }
+    .app-bar h1 { margin: 0; font-size: 18px; }
+    .badge { font-size: 12px; background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 999px; }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card-title {
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 10px;
+      color: var(--primary);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    button, .file-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 11px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      user-select: none;
+    }
+    button:active, .file-btn:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; pointer-events: none; }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      font-size: 15px;
+      padding: 13px;
+    }
+    .btn-primary:active { background: var(--primary-dark); }
+    .btn-active {
+      background: #fee2e2;
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+    .field { margin-bottom: 9px; }
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #334155;
+    }
+    select, input[type="number"] {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+      background: #fff;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--primary); }
+    .preview-wrap {
+      position: relative;
+      width: 100%;
+      background: #e2e8f0;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 220px;
+      touch-action: none;
+    }
+    canvas {
+      max-width: 100%;
+      max-height: 360px;
+      display: block;
+      background: #fff;
+    }
+    .placeholder {
+      padding: 32px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .status {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <div class="app-bar">
+    <h1>MJH — محرر الصور واللوكو</h1>
+    <span class="badge" id="counterBadge">0 / 0</span>
+  </div>
+
+  <!-- بطاقة الملفات -->
+  <div class="card">
+    <div class="card-title">1. الصور واللوكو</div>
+    <div class="grid-2" style="margin-bottom: 8px;">
+      <label class="file-btn">
+        اختيار الصور
+        <input type="file" id="imagesInput" accept="image/*" multiple class="hidden" />
+      </label>
+      <label class="file-btn">
+        اختيار لوكو جديد
+        <input type="file" id="logoInput" accept="image/*" class="hidden" />
+      </label>
+    </div>
+    <div class="grid-2">
+      <button type="button" id="toggleEraseBtn" disabled>تحديد حذف اللوكو السابق</button>
+      <button type="button" id="clearLogoBtn" disabled>حذف اللوكو الجديد</button>
+    </div>
+    <div style="margin-top: 8px;">
+      <button type="button" id="clearEraseBtn" disabled>إلغاء حذف اللوكو السابق</button>
+    </div>
+  </div>
+
+  <!-- بطاقة الإعدادات -->
+  <div class="card">
+    <div class="card-title">2. المقاس وإعدادات اللوكو</div>
+    <div class="field">
+      <label>قياس الصورة (عرض × طول)</label>
+      <select id="presetSelect">
+        <option value="500x350" selected>500 × 350</option>
+        <option value="800x600">800 × 600</option>
+        <option value="1080x1080">1080 × 1080 (مربع)</option>
+        <option value="1080x1350">1080 × 1350 (بورتريه)</option>
+        <option value="1200x630">1200 × 630 (أفقي)</option>
+        <option value="1920x1080">1920 × 1080 (Full HD)</option>
+        <option value="custom">مخصص...</option>
+      </select>
+    </div>
+
+    <div class="grid-2 field" id="customDimsRow">
+      <div>
+        <label>العرض (px)</label>
+        <input type="number" id="customW" value="500" min="50" max="8000" />
+      </div>
+      <div>
+        <label>الطول (px)</label>
+        <input type="number" id="customH" value="350" min="50" max="8000" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label>طريقة المقاس</label>
+      <select id="modeSelect">
+        <option value="stretch" selected>تغيير الأبعاد بدون قص</option>
+        <option value="contain">بدون قص أو تمدد (حواف بيضاء)</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>موضع اللوكو</label>
+      <select id="positionSelect">
+        <option value="bottom-center" selected>أسفل اللوكو بالوسط</option>
+        <option value="bottom-right">أسفل اليمين</option>
+        <option value="bottom-left">أسفل اليسار</option>
+        <option value="top-right">أعلى اليمين</option>
+        <option value="top-left">أعلى اليسار</option>
+        <option value="center">الوسط</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label><span>حجم اللوكو</span><span id="sizeVal">20%</span></label>
+      <input type="range" id="logoSize" min="5" max="60" value="20" />
+    </div>
+
+    <div class="field" style="margin-bottom:0;">
+      <label><span>وضوح اللوكو</span><span id="alphaVal">100%</span></label>
+      <input type="range" id="logoAlpha" min="10" max="100" value="100" />
+    </div>
+  </div>
+
+  <!-- بطاقة المعاينة والحفظ -->
+  <div class="card">
+    <div class="card-title" id="previewTitle">3. المعاينة (500×350)</div>
+    <div class="preview-wrap" id="previewWrap">
+      <div class="placeholder" id="placeholderText">
+        اختر صورة أو أكثر لتظهر المعاينة هنا.<br />
+        لحذف لوكو سابق: اضغط "تحديد حذف اللوكو السابق" ثم اسحب بإصبعك فوق اللوكو.
+      </div>
+      <canvas id="previewCanvas" class="hidden"></canvas>
+    </div>
+
+    <div class="grid-2" style="margin-top: 10px;">
+      <button type="button" id="prevBtn" disabled>السابقة</button>
+      <button type="button" id="nextBtn" disabled>التالية</button>
+    </div>
+
+    <div style="margin-top: 8px;">
+      <button type="button" class="btn-primary" id="saveAllBtn" disabled>حفظ كل الصور</button>
+    </div>
+    <div class="status" id="statusText">جاهز</div>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    const imagesInput = document.getElementById('imagesInput');
+    const logoInput = document.getElementById('logoInput');
+    const toggleEraseBtn = document.getElementById('toggleEraseBtn');
+    const clearEraseBtn = document.getElementById('clearEraseBtn');
+    const clearLogoBtn = document.getElementById('clearLogoBtn');
+    const presetSelect = document.getElementById('presetSelect');
+    const customW = document.getElementById('customW');
+    const customH = document.getElementById('customH');
+    const modeSelect = document.getElementById('modeSelect');
+    const positionSelect = document.getElementById('positionSelect');
+    const logoSize = document.getElementById('logoSize');
+    const logoAlpha = document.getElementById('logoAlpha');
+    const sizeVal = document.getElementById('sizeVal');
+    const alphaVal = document.getElementById('alphaVal');
+    const previewTitle = document.getElementById('previewTitle');
+    const placeholderText = document.getElementById('placeholderText');
+    const canvas = document.getElementById('previewCanvas');
+    const ctx = canvas.getContext('2d');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const saveAllBtn = document.getElementById('saveAllBtn');
+    const counterBadge = document.getElementById('counterBadge');
+    const statusText = document.getElementById('statusText');
+
+    let items = []; // { name, img, eraseRect: {x1,y1,x2,y2} | null }
+    let currentIndex = 0;
+    let logoImg = null;
+    let selectMode = false;
+    let dragStart = null;
+    let dragCurrent = null;
+
+    function getTargetSize() {
+      const val = presetSelect.value;
+      if (val !== 'custom') {
+        const [w, h] = val.split('x').map(Number);
+        return { w, h };
+      }
+      const w = Math.max(50, Math.min(8000, parseInt(customW.value, 10) || 500));
+      const h = Math.max(50, Math.min(8000, parseInt(customH.value, 10) || 350));
+      return { w, h };
+    }
+
+    function updateHeader() {
+      const { w, h } = getTargetSize();
+      previewTitle.textContent = `3. المعاينة (${w}×${h})`;
+      counterBadge.textContent = items.length ? `${currentIndex + 1} / ${items.length}` : '0 / 0';
+      const hasItems = items.length > 0;
+      toggleEraseBtn.disabled = !hasItems;
+      saveAllBtn.disabled = !hasItems;
+      prevBtn.disabled = items.length <= 1;
+      nextBtn.disabled = items.length <= 1;
+      clearEraseBtn.disabled = !(hasItems && items[currentIndex].eraseRect);
+      clearLogoBtn.disabled = !logoImg;
+    }
+
+    function loadImageFromFile(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          resolve(img);
+        };
+        img.onerror = reject;
+        img.src = url;
+      });
+    }
+
+    // حذف منطقة اللوكو السابق عبر أخذ متوسط ألوان الحواف المحيطة وتنعيمها
+    function eraseLogoOnCanvas(targetCtx, width, height, rect) {
+      if (!rect) return;
+      const x1 = Math.max(0, Math.min(width - 1, Math.floor(Math.min(rect.x1, rect.x2) * width)));
+      const x2 = Math.max(0, Math.min(width, Math.ceil(Math.max(rect.x1, rect.x2) * width)));
+      const y1 = Math.max(0, Math.min(height - 1, Math.floor(Math.min(rect.y1, rect.y2) * height)));
+      const y2 = Math.max(0, Math.min(height, Math.ceil(Math.max(rect.y1, rect.y2) * height)));
+      const rw = x2 - x1;
+      const rh = y2 - y1;
+      if (rw < 2 || rh < 2) return;
+
+      const pad = 6;
+      const sx1 = Math.max(0, x1 - pad);
+      const sy1 = Math.max(0, y1 - pad);
+      const sx2 = Math.min(width, x2 + pad);
+      const sy2 = Math.min(height, y2 + pad);
+
+      const imgData = targetCtx.getImageData(sx1, sy1, sx2 - sx1, sy2 - sy1);
+      const data = imgData.data;
+      const boxW = sx2 - sx1;
+      const boxH = sy2 - sy1;
+
+      let rSum = 0, gSum = 0, bSum = 0, count = 0;
+      for (let y = 0; y < boxH; y++) {
+        for (let x = 0; x < boxW; x++) {
+          const gx = sx1 + x;
+          const gy = sy1 + y;
+          if (gx >= x1 && gx < x2 && gy >= y1 && gy < y2) continue;
+          const idx = (y * boxW + x) * 4;
+          rSum += data[idx];
+          gSum += data[idx + 1];
+          bSum += data[idx + 2];
+          count++;
+        }
+      }
+
+      const avgR = count ? Math.round(rSum / count) : 255;
+      const avgG = count ? Math.round(gSum / count) : 255;
+      const avgB = count ? Math.round(bSum / count) : 255;
+
+      for (let y = y1; y < y2; y++) {
+        for (let x = x1; x < x2; x++) {
+          const lx = x - sx1;
+          const ly = y - sy1;
+          const idx = (ly * boxW + lx) * 4;
+          data[idx] = avgR;
+          data[idx + 1] = avgG;
+          data[idx + 2] = avgB;
+          data[idx + 3] = 255;
+        }
+      }
+      targetCtx.putImageData(imgData, sx1, sy1);
+    }
+
+    function renderItemToCanvas(item, targetCanvas) {
+      const { w, h } = getTargetSize();
+      targetCanvas.width = w;
+      targetCanvas.height = h;
+      const c = targetCanvas.getContext('2d');
+
+      // 1. تجهيز الصورة الأصلية وحذف اللوكو السابق عليها بدقة
+      const srcCanvas = document.createElement('canvas');
+      srcCanvas.width = item.img.naturalWidth;
+      srcCanvas.height = item.img.naturalHeight;
+      const sctx = srcCanvas.getContext('2d');
+      sctx.drawImage(item.img, 0, 0);
+      if (item.eraseRect) {
+        eraseLogoOnCanvas(sctx, srcCanvas.width, srcCanvas.height, item.eraseRect);
+      }
+
+      // 2. الخلفية البيضاء وتغيير المقاس بدون قص
+      c.fillStyle = '#ffffff';
+      c.fillRect(0, 0, w, h);
+
+      if (modeSelect.value === 'stretch') {
+        c.drawImage(srcCanvas, 0, 0, w, h);
+      } else {
+        const scale = Math.min(w / srcCanvas.width, h / srcCanvas.height);
+        const dw = Math.round(srcCanvas.width * scale);
+        const dh = Math.round(srcCanvas.height * scale);
+        const dx = Math.floor((w - dw) / 2);
+        const dy = Math.floor((h - dh) / 2);
+        c.drawImage(srcCanvas, dx, dy, dw, dh);
+      }
+
+      // 3. إضافة اللوكو الجديد بالموضع والحجم والوضوح
+      if (logoImg) {
+        const margin = Math.max(6, Math.round(Math.min(w, h) * 0.03));
+        const availW = Math.max(1, w - 2 * margin);
+        const availH = Math.max(1, h - 2 * margin);
+        const desiredW = Math.max(1, Math.round((w * parseInt(logoSize.value, 10)) / 100));
+        const lScale = Math.min(desiredW / logoImg.naturalWidth, availH / logoImg.naturalHeight);
+        const lw = Math.max(1, Math.round(logoImg.naturalWidth * lScale));
+        const lh = Math.max(1, Math.round(logoImg.naturalHeight * lScale));
+
+        let fx = 0.5, fy = 1.0;
+        switch (positionSelect.value) {
+          case 'bottom-right': fx = 1.0; fy = 1.0; break;
+          case 'bottom-left':  fx = 0.0; fy = 1.0; break;
+          case 'top-right':    fx = 1.0; fy = 0.0; break;
+          case 'top-left':     fx = 0.0; fy = 0.0; break;
+          case 'center':       fx = 0.5; fy = 0.5; break;
+          case 'bottom-center':
+          default:             fx = 0.5; fy = 1.0; break;
+        }
+
+        const lx = margin + Math.round(fx * Math.max(0, availW - lw));
+        const ly = margin + Math.round(fy * Math.max(0, availH - lh));
+
+        c.save();
+        c.globalAlpha = parseInt(logoAlpha.value, 10) / 100;
+        c.drawImage(logoImg, lx, ly, lw, lh);
+        c.restore();
+      }
+    }
+
+    function refreshPreview() {
+      updateHeader();
+      if (!items.length) {
+        placeholderText.classList.remove('hidden');
+        canvas.classList.add('hidden');
+        return;
+      }
+      placeholderText.classList.add('hidden');
+      canvas.classList.remove('hidden');
+
+      renderItemToCanvas(items[currentIndex], canvas);
+
+      // رسم مستطيل التحديد الأحمر أثناء السحب بالإصبع
+      if (selectMode && dragStart && dragCurrent) {
+        ctx.save();
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = Math.max(2, Math.round(canvas.width / 200));
+        ctx.setLineDash([8, 5]);
+        const rx = Math.min(dragStart.x, dragCurrent.x);
+        const ry = Math.min(dragStart.y, dragCurrent.y);
+        const rw = Math.abs(dragCurrent.x - dragStart.x);
+        const rh = Math.abs(dragCurrent.y - dragStart.y);
+        ctx.strokeRect(rx, ry, rw, rh);
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.2)';
+        ctx.fillRect(rx, ry, rw, rh);
+        ctx.restore();
+      }
+    }
+
+    function getCanvasCoords(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      return {
+        x: Math.max(0, Math.min(canvas.width, (clientX - rect.left) * scaleX)),
+        y: Math.max(0, Math.min(canvas.height, (clientY - rect.top) * scaleY)),
+      };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!selectMode || !items.length) return;
+      canvas.setPointerCapture(e.pointerId);
+      dragStart = getCanvasCoords(e.clientX, e.clientY);
+      dragCurrent = dragStart;
+      refreshPreview();
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!selectMode || !dragStart) return;
+      dragCurrent = getCanvasCoords(e.clientX, e.clientY);
+      refreshPreview();
+    });
+
+    canvas.addEventListener('pointerup', () => {
+      if (!selectMode || !dragStart || !dragCurrent) return;
+      if (Math.abs(dragCurrent.x - dragStart.x) >= 6 && Math.abs(dragCurrent.y - dragStart.y) >= 6) {
+        items[currentIndex].eraseRect = {
+          x1: dragStart.x / canvas.width,
+          y1: dragStart.y / canvas.height,
+          x2: dragCurrent.x / canvas.width,
+          y2: dragCurrent.y / canvas.height,
+        };
+        statusText.textContent = 'تم حذف اللوكو السابق المحدد';
+      } else {
+        statusText.textContent = 'جاهز';
+      }
+      dragStart = null;
+      dragCurrent = null;
+      selectMode = false;
+      toggleEraseBtn.classList.remove('btn-active');
+      toggleEraseBtn.textContent = 'تحديد حذف اللوكو السابق';
+      refreshPreview();
+    });
+
+    imagesInput.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      statusText.textContent = 'جاري تحميل الصور...';
+      const loaded = [];
+      for (const f of files) {
+        try {
+          const img = await loadImageFromFile(f);
+          loaded.push({ name: f.name.replace(/\.[^.]+$/, ''), img, eraseRect: null });
+        } catch (_) {}
+      }
+      items = loaded;
+      currentIndex = 0;
+      statusText.textContent = `تم تحميل ${items.length} صورة`;
+      refreshPreview();
+    });
+
+    logoInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        logoImg = await loadImageFromFile(file);
+        statusText.textContent = `تم اختيار اللوكو: ${file.name}`;
+        refreshPreview();
+      } catch (_) {
+        statusText.textContent = 'تعذّر فتح ملف اللوكو';
+      }
+    });
+
+    toggleEraseBtn.addEventListener('click', () => {
+      if (!items.length) return;
+      selectMode = !selectMode;
+      toggleEraseBtn.classList.toggle('btn-active', selectMode);
+      toggleEraseBtn.textContent = selectMode ? 'إلغاء وضع التحديد' : 'تحديد حذف اللوكو السابق';
+      statusText.textContent = selectMode ? 'اسحب بإصبعك فوق اللوكو السابق في الصورة...' : 'جاهز';
+    });
+
+    clearEraseBtn.addEventListener('click', () => {
+      if (!items.length) return;
+      items[currentIndex].eraseRect = null;
+      statusText.textContent = 'تم إلغاء حذف اللوكو السابق';
+      refreshPreview();
+    });
+
+    clearLogoBtn.addEventListener('click', () => {
+      logoImg = null;
+      logoInput.value = '';
+      statusText.textContent = 'تم حذف اللوكو الجديد';
+      refreshPreview();
+    });
+
+    presetSelect.addEventListener('change', () => {
+      if (presetSelect.value !== 'custom') {
+        const [w, h] = presetSelect.value.split('x');
+        customW.value = w;
+        customH.value = h;
+      }
+      refreshPreview();
+    });
+
+    customW.addEventListener('input', () => { presetSelect.value = 'custom'; refreshPreview(); });
+    customH.addEventListener('input', () => { presetSelect.value = 'custom'; refreshPreview(); });
+    modeSelect.addEventListener('change', refreshPreview);
+    positionSelect.addEventListener('change', refreshPreview);
+    logoSize.addEventListener('input', () => { sizeVal.textContent = `${logoSize.value}%`; refreshPreview(); });
+    logoAlpha.addEventListener('input', () => { alphaVal.textContent = `${logoAlpha.value}%`; refreshPreview(); });
+
+    prevBtn.addEventListener('click', () => {
+      if (!items.length) return;
+      currentIndex = (currentIndex - 1 + items.length) % items.length;
+      refreshPreview();
+    });
+
+    nextBtn.addEventListener('click', () => {
+      if (!items.length) return;
+      currentIndex = (currentIndex + 1) % items.length;
+      refreshPreview();
+    });
+
+    saveAllBtn.addEventListener('click', async () => {
+      if (!items.length) return;
+      const { w, h } = getTargetSize();
+      const offCanvas = document.createElement('canvas');
+      statusText.textContent = 'جاري تجهيز وحفظ الصور...';
+
+      for (let i = 0; i < items.length; i++) {
+        renderItemToCanvas(items[i], offCanvas);
+        const blob = await new Promise((res) => offCanvas.toBlob(res, 'image/jpeg', 0.92));
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${items[i].name}-${w}x${h}.jpg`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      statusText.textContent = `تم حفظ ${items.length} صورة بمقاس ${w}×${h} في مجلد التنزيلات`;
+    });
+
+    refreshPreview();
+  </script>
+</body>
+</html>
