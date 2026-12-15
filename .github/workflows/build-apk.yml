@@ -26,12 +26,13 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Initialize Capacitor & Android project
+      - name: Install Capacitor & build Android project
         run: |
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init MJH com.mjh.editor --web-dir=www
+          ./node_modules/.bin/cap init "MJH" "com.mjh.editor" --web-dir="www"
           npx cap add android
+          npx cap sync android
 
       - name: Build APK
         run: |
